@@ -5,7 +5,7 @@ A runnable compatibility example with three independently styled routes:
 | Route | Authoring | Browser JavaScript |
 | --- | --- | --- |
 | `/` | Plain CSS, including a CSS `@import` | None |
-| `/framework/` | Tailwind 4.3.3 compiled before Zigapagos release | None |
+| `/framework/` | Tailwind 4.3.5 compiled before Zigapagos release | None |
 | `/components/` | A reusable local Preact button, an island, and ordinary CSS | Shared Zigapagos runtime and island |
 
 From the repository root, with its pinned Zig and Bun versions installed:

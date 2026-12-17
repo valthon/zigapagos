@@ -18,7 +18,7 @@ islands or SPA routes needs no JavaScript to load or apply CSS.
 
 ## Compile a CSS framework before release
 
-The example pins Tailwind and its CLI to 4.3.3 in its own manifest and lockfile.
+The example pins Tailwind and its CLI to 4.3.5 in its own manifest and lockfile.
 It follows the [Tailwind CLI workflow](https://tailwindcss.com/docs/installation/tailwind-cli):
 compile your styles first, then link the resulting stylesheet in the layout.
 

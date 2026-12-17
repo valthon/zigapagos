@@ -98,7 +98,7 @@ The [application guide](building-apps.md) covers styling, deployment, and pairin
   demo blog, imposed visual system, or application JavaScript. Verify the built
   output and retain useful project instructions without requiring an agent.
 - [x] **Styling and component compatibility example.** `examples/styling-site`
-  verifies plain CSS, externally compiled Tailwind 4.3.3, and a local reusable
+  verifies plain CSS, externally compiled Tailwind 4.3.5, and a local reusable
   Preact component through release and browser checks. Imports, font/image
   loading, and static routes without scripts are tested. This establishes these
   integration patterns, not arbitrary React libraries or CSS-in-JS extraction.

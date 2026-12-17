@@ -36,11 +36,11 @@ The practical consequence for a contributor:
 
 ```
 zig = "0.17.1"
-bun = "1.4.4"
+bun = "1.4.5"
 ```
 
 ```sh
-mise install          # or install zig 0.17.1 + bun 1.4.4 yourself
+mise install          # or install zig 0.17.1 + bun 1.4.5 yourself
 ```
 
 This repo tracks **released** Zig, not nightlies — `build.zig.zon` sets
