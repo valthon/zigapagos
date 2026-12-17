@@ -30,12 +30,12 @@
             .hash = "superhtml-0.7.1-Y7MdPL6bJgC9-jD4-EKen7iR9BOO6PGeWNQVlpWa-8Xx",
         },
         .zeit = .{
-            .url = "git+https://github.com/rockorager/zeit#ed64c36035fe44d6372c20cbcd447b0090687167",
-            .hash = "zeit-0.10.0-dev-5I6bk4i0AgANIwpoMN_iBL-OGEpyDuInvQLfrPe_FVb1",
+            .url = "git+https://github.com/rockorager/zeit#da336369d4e05f9ea38d86c481f269bc2a435560",
+            .hash = "zeit-0.10.0-5I6bkxS-AgCYLeTbtGwmBxzrIC5w1x3dP75Ob3FlH-SC",
         },
         .flow_syntax = .{
-            .url = "git+https://github.com/neurocyte/flow-syntax#641e1942c99734e25af8887b0e651ee068121189",
-            .hash = "flow_syntax-0.7.2-X8jOoa9VAgBX7T0oH-_x6AxtFMjFPmMXKGAMMwG9JZPk",
+            .url = "git+https://github.com/neurocyte/flow-syntax#cca484e5ecce07517ab01db1bf55560b129ec49d",
+            .hash = "flow_syntax-0.7.2-X8jOodppAgATkpvlz709_IIdmFHPq-1zYLE6wDrNeuE9",
         },
         .ziggy = .{
             .url = "git+https://github.com/kristoff-it/ziggy#7fc62a537ba3e3a84287025b5b794e0cfaadef2f",
