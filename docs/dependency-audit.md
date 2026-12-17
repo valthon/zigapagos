@@ -1,5 +1,41 @@
 # Dependency audits
 
+## December refresh — 2026-12-17
+
+Checked the npm registry, upstream Git heads, the Zig, Bun and Ruby release
+lines, and every GitHub Action's major tags. Earlier sections are historical.
+
+| Dependency | Selected version | Result |
+| --- | --- | --- |
+| Preact | 11.3.0 | Updated from 11.2.0 (fixes only: keyed reorders, cleanup ordering, compat types) |
+| `preact-render-to-string` | 6.8.4 | Updated from 6.8.2 |
+| `@types/bun` / `bun-types` | 1.4.5 | Updated from 1.4.4 |
+| `@types/node` | 26.6.12 | Updated from 26.6.6; `undici-types` stays 8.9.0 |
+| Happy DOM / registrator | 21.0.4 | Already latest |
+| Bun | 1.4.5 | Updated from 1.4.4 in mise, CI, installer and npm expectation |
+| Tailwind / CLI (styling example) | 4.3.5 | Updated from 4.3.3 |
+| Zeit | `da336369d4e0` | Updated from `ed64c36035fe`; 0.10.0 release, requires Zig 0.17.1 |
+| Flow Syntax | `cca484e5ecce` | Updated from `641e1942c997`; build-only and serialization changes |
+| `actions/checkout` (smoke-published) | v7 | Was the only workflow still on v6 |
+
+Held back:
+
+- TypeScript stays at 6.0.3. 7.0.2 is npm `latest` but still has no JavaScript
+  compiler API, which the slicer and hot transform need; 7.1 is only a release
+  candidate. The Dependabot exclusion and starter pin are unchanged.
+- Zig 0.17.1, Ruby 4.0.9 and ZigBase v0.14.0 are already the newest releases.
+  Scripty, Tracy, MIME, Wuffs, SuperHTML, Ziggy and SuperMD already pin their
+  upstream heads; libwebp 1.6.0 is the newest tag. translate-c and the Xcode
+  frameworks are on hosts this audit could not reach, so they were not rechecked.
+- All other GitHub Actions already use their newest major tags.
+- Rails migration fixture Gemfiles model historical input projects and were left
+  unchanged.
+
+All four Bun lockfiles were regenerated from scratch with Bun 1.4.5 and compared
+with the base locks: no downgrades and no overrides. The styling example's
+Tailwind 4.3.5 tree moves `@parcel/watcher` to 2.6.0 and `lightningcss` to 1.33.0
+and drops `micromatch` and its helpers; those are Tailwind's own exact pins.
+
 ## Zig 0.17.1 migration — 2026-11-20
 
 The compiler port landed separately from the pending upstream tag sync. ZigBase

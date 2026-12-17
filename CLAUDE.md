@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Toolchain
 
-`mise.toml` pins **zig 0.17.1** and **bun 1.4.4**; `build.zig.zon` sets
+`mise.toml` pins **zig 0.17.1** and **bun 1.4.5**; `build.zig.zon` sets
 `.minimum_zig_version = "0.17.1"`. Your shell is expected to resolve those — the commands below are
 written bare.
 

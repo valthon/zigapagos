@@ -135,13 +135,13 @@ jobs:
 
       - uses: actions/checkout@v7
 
-      - name: Setup toolchain (mise — zig 0.17.1 + bun 1.4.4)
+      - name: Setup toolchain (mise — zig 0.17.1 + bun 1.4.5)
         uses: jdx/mise-action@v5
         with:
           cache: true
 
       - name: Pin tool versions globally (shims must resolve outside the repo)
-        run: mise use -g zig@0.17.1 bun@1.4.4
+        run: mise use -g zig@0.17.1 bun@1.4.5
 
       - name: Get Zig version
         id: zig-version
@@ -272,7 +272,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup toolchain (mise — zig 0.17.1 + bun 1.4.4)
+      - name: Setup toolchain (mise — zig 0.17.1 + bun 1.4.5)
         uses: jdx/mise-action@v5
         with:
           cache: true
@@ -280,7 +280,7 @@ jobs:
       # Same shim pinning as build-test; variant runtime assertions use their
       # own binaries and require no downloaded artifact or runtime node_modules.
       - name: Pin tool versions globally (shims must resolve outside the repo)
-        run: mise use -g zig@0.17.1 bun@1.4.4
+        run: mise use -g zig@0.17.1 bun@1.4.5
 
       - name: Get Zig version
         id: zig-version
@@ -388,11 +388,11 @@ jobs:
       # v3; upstream has moved to Codeberg), so it was one of the four actions
       # GitHub was force-running on Node 24 with a deprecation annotation.
       # mise.toml is already the repo's single source of truth for these tools
-      # (zig 0.17.1 + bun 1.4.4 + ruby 4.0.9) and the e2e scripts already
+      # (zig 0.17.1 + bun 1.4.5 + ruby 4.0.9) and the e2e scripts already
       # shell out through `mise exec`, so dropping setup-zig removes a
       # duplicate install AND the deprecation, and guarantees the compiler CI
       # gates with is the exact one the scripts build with.
-      - name: Setup toolchain (mise — zig 0.17.1 + bun 1.4.4 + ruby 4.0.9)
+      - name: Setup toolchain (mise — zig 0.17.1 + bun 1.4.5 + ruby 4.0.9)
         uses: jdx/mise-action@v5
         with:
           cache: true
@@ -418,7 +418,7 @@ jobs:
       # Keep these in lockstep with mise.toml.
       - name: Pin tool versions globally (shims must resolve outside the repo)
         run: |
-          mise use -g zig@0.17.1 bun@1.4.4 ruby@4.0.9
+          mise use -g zig@0.17.1 bun@1.4.5 ruby@4.0.9
           echo "resolving from a directory with no mise config:"
           ( cd "$(mktemp -d)" && bun --version && zig version && ruby --version )
 
@@ -642,13 +642,13 @@ jobs:
       # history, hence the default shallow checkout.
       - uses: actions/checkout@v7
 
-      - name: Setup toolchain (mise — zig 0.17.1 + bun 1.4.4)
+      - name: Setup toolchain (mise — zig 0.17.1 + bun 1.4.5)
         uses: jdx/mise-action@v5
         with:
           cache: true
 
       - name: Pin tool versions globally (shims must resolve outside the repo)
-        run: mise use -g zig@0.17.1 bun@1.4.4
+        run: mise use -g zig@0.17.1 bun@1.4.5
 
       # `ZIGAPAGOS_BIN` is what `site/build.sh` reads instead of compiling
       # zigapagos, so this job runs no compiler at all. No Zig cache restore
@@ -803,13 +803,13 @@ jobs:
       # Reuse the compiled generator artifact in this job.
       - uses: actions/checkout@v7
 
-      - name: Setup toolchain (mise — zig 0.17.1 + bun 1.4.4)
+      - name: Setup toolchain (mise — zig 0.17.1 + bun 1.4.5)
         uses: jdx/mise-action@v5
         with:
           cache: true
 
       - name: Pin tool versions globally (shims must resolve outside the repo)
-        run: mise use -g zig@0.17.1 bun@1.4.4
+        run: mise use -g zig@0.17.1 bun@1.4.5
 
       - name: Download zigapagos binary
         uses: actions/download-artifact@v8
@@ -982,7 +982,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup toolchain (mise — zig 0.17.1 + bun 1.4.4)
+      - name: Setup toolchain (mise — zig 0.17.1 + bun 1.4.5)
         uses: jdx/mise-action@v5
         with:
           cache: true
@@ -992,7 +992,7 @@ jobs:
       # not apply and a bare shim would abort with "No version is set".
       - name: Pin tool versions globally (shims must resolve outside the repo)
         run: |
-          mise use -g zig@0.17.1 bun@1.4.4
+          mise use -g zig@0.17.1 bun@1.4.5
           ( cd "$(mktemp -d)" && bun --version && zig version )
 
       - name: Get Zig version
@@ -1075,14 +1075,14 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup toolchain (mise — zig 0.17.1 + bun 1.4.4)
+      - name: Setup toolchain (mise — zig 0.17.1 + bun 1.4.5)
         uses: jdx/mise-action@v5
         with:
           cache: true
 
       - name: Pin tool versions globally (shims must resolve outside the repo)
         run: |
-          mise use -g zig@0.17.1 bun@1.4.4
+          mise use -g zig@0.17.1 bun@1.4.5
           ( cd "$(mktemp -d)" && bun --version && zig version )
 
       - name: Get Zig version
@@ -1286,7 +1286,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup toolchain (mise — zig 0.17.1 + bun 1.4.4 + ruby 4.0.9)
+      - name: Setup toolchain (mise — zig 0.17.1 + bun 1.4.5 + ruby 4.0.9)
         uses: jdx/mise-action@v5
         with:
           cache: true
@@ -1298,7 +1298,7 @@ jobs:
       # default the same way bun already does. See build-test's longer note.
       - name: Pin tool versions globally (shims must resolve outside the repo)
         run: |
-          mise use -g zig@0.17.1 bun@1.4.4 ruby@4.0.9
+          mise use -g zig@0.17.1 bun@1.4.5 ruby@4.0.9
           ( cd "$(mktemp -d)" && bun --version && zig version && ruby --version )
 
       - name: Get Zig version
@@ -1390,7 +1390,7 @@ jobs:
         with:
           cache: true
       - name: Make Bun available to temporary project builds
-        run: mise use -g bun@1.4.4
+        run: mise use -g bun@1.4.5
       - uses: actions/download-artifact@v8
         with:
           name: zigapagos-Linux

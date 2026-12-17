@@ -26,13 +26,13 @@
     "deps:check": "bun run scripts/check-deps.ts"
   },
   "dependencies": {
-    "preact": "^11.2.0",
-    "preact-render-to-string": "^6.8.2"
+    "preact": "^11.3.0",
+    "preact-render-to-string": "^6.8.4"
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.4",
-    "@types/bun": "^1.4.4",
-    "@types/node": "^26.6.6",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.12",
     "happy-dom": "^21.0.4",
     "typescript": "^6.0.3"
   }

@@ -103,7 +103,7 @@ default-on props check:
 ### How Bun is obtained
 
 Any Bun on `PATH` works; `--bun=PATH` overrides the search. The repository pins
-`bun = "1.4.4"` in `mise.toml`, and that pin is what the npm package's `bun`
+`bun = "1.4.5"` in `mise.toml`, and that pin is what the npm package's `bun`
 dependency range is derived from.
 
 - `npm i zigapagos` installs Bun as an optional dependency, and the launcher
