@@ -26,7 +26,7 @@
 #     ecosystem — Zig does not appear in the supported-ecosystems table at all, so there is no
 #     identifier to write here and nothing to configure. The three .zon files (root,
 #     site/, examples/tsx-site/) stay a manual job, done at the upstream release-tag syncs
-#     described in CLAUDE.md. The zig-pkg/ trees they populate are gitignored vendored source,
+#     described in docs/ROADMAP.md. The zig-pkg/ trees they populate are gitignored vendored source,
 #     which Dependabot could not see even if the ecosystem existed. Do not invent a `zig`
 #     package-ecosystem value to close this gap; the config will simply be rejected.
 #
