@@ -123,7 +123,7 @@ allocator-taking function must be exactly one of these, and say which:
 - **Rule:** `@bitCast` is for integers and packed structs only; use `@ptrCast` for type punning. Read every cast in a port: array/vector casts now use the logical bit representation, so they can change meaning without an error; extern-aggregate casts are rejected.
 - **Flag:** an array/vector `@bitCast`, or an unaudited cast in a toolchain port. Check `std.mem.containsAtLeastScalar` too: its last two parameters swapped.
 - **Rule:** configure-time reads are declared with `dependOnFileContents`, `dependOnFileMetadata` or `dependOnDirectory*`. Track absence as well as presence (track the nearest existing parent when an absent file cannot be hashed).
-- **Flag:** undeclared configure-time reads, `findProgram`, or `std.Build.Graph.poisonCache` in our build logic. Check with `zig build --cache-poison=disallowed`; when dependencies poison configuration, isolate their calls temporarily for the experiment and report the exception, never suppress it silently.
+- **Flag:** undeclared configure-time reads, `findProgram`, or `std.Build.Graph.poisonCache` in our build logic. Check with `zig build --cache-poison=disallowed`; when dependencies poison configuration, isolate their calls temporarily for the experiment and report the exception, never suppress it silently. Known exceptions at the current pins: the `findProgram` calls in the `build.zig` of SuperHTML (b00f3d25) and Ziggy 0.3.0 (7fc62a53) defeat configure caching until they are fixed upstream.
 - **Why:** aliases defer the next port; changed cast semantics and stale cached configuration can produce wrong output while still compiling successfully.
 
 ---

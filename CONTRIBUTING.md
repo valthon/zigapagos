@@ -37,10 +37,11 @@ The practical consequence for a contributor:
 ```
 zig = "0.17.1"
 bun = "1.4.5"
+ruby = "4.0.9"
 ```
 
 ```sh
-mise install          # or install zig 0.17.1 + bun 1.4.5 yourself
+mise install          # or install those versions yourself (ruby: Rails importer only)
 ```
 
 This repo tracks **released** Zig, not nightlies — `build.zig.zon` sets
@@ -50,7 +51,8 @@ changed standard-library APIs. They look like real defects and
 are pure version skew, so check `zig version` before believing them. Do not add a
 repo-level `.tool-versions`: a second pin beside `mise.toml` can silently drift.
 
-CI runs ubuntu and macOS, and cross-compiles for x86_64-windows on ubuntu.
+CI runs pull requests on ubuntu, where it also cross-compiles for x86_64-windows.
+macOS runs only on pushes to `main`, nightly and on manual dispatch.
 A native Windows runner and Windows release archives remain separate work.
 `zigapagos version` reports the manifest version and a separate Git commit,
 matching ZigBase. Release CI passes `-Dcommit=<sha>` and validates the tag against
@@ -110,8 +112,8 @@ comptime instead: `if (comptime !builtin.single_threaded) …`.
 
 ## The local gate, before you open a PR
 
-CI runs all of this; running it locally is much faster than round-tripping a red
-build. In order of how quickly it fails:
+CI runs all of this on a pull request, and more (listed below); running it locally
+is much faster than round-tripping a red build. In order of how quickly it fails:
 
 ```sh
 # 1. cheap text gates (no toolchain needed)
@@ -126,13 +128,17 @@ bash scripts/assemble-changelog.test.sh           # changelog assembler self-tes
 git ls-files -z '*.zig' | xargs -0 -r zig fmt --check
 
 # 3. Zig
+zig build                                         # the binary that step 4 runs
 zig build test                                    # snapshot diff
 zig build check -Dsingle-threaded
+zig build check -Dhighlight=false                 # no syntax/tree-sitter imports or warnings
+zig build check -Dtarget=x86_64-windows           # POSIX-only code fails here
 zig build test-islands test-props test-migrate test-sidecar test-init \
   test-release test-debug test-spa test-assets test-e2e test-dev \
   test-doctor test-slugs test-validate test-explain test-diag \
   test-summary test-images test-sitemap test-rails
 zig build api-check                               # if contract/ or apigen.ts changed
+zig build rails-check                             # if src/cli/rails/ types or the Rails schemas changed
 
 # 4. TypeScript + shell e2e
 (cd runtime && bun install --frozen-lockfile && bun test)
@@ -140,6 +146,36 @@ failed=0
 for s in tests/*/*.sh; do bash "$s" || { echo "FAIL $s"; failed=1; }; done
 [ "$failed" -eq 0 ] # hermetic; preserve failures from every script
 ```
+
+CI runs these on every pull request too. Run the ones your change can reach, after
+the `zig build` above:
+
+```sh
+# if you changed runtime/sidecar/rails/ (needs Ruby)
+ruby runtime/sidecar/rails/version_check.rb
+failed=0
+for t in runtime/sidecar/rails/test/*.rb; do ruby "$t" || { echo "FAIL $t"; failed=1; }; done
+[ "$failed" -eq 0 ]
+
+# if you changed site/, a doc it mirrors, runtime/, or what the generator emits
+failed=0 # build.sh comes first: it builds the site that the others read
+for t in build docs-mirror links js-budget; do
+  bash "site/test/$t.sh" || { echo "FAIL $t"; failed=1; }
+done
+[ "$failed" -eq 0 ]
+
+# if you changed examples/tsx-site/, runtime/, or island or SPA rendering
+failed=0
+for t in ssr parity parity-bundle rebundle props_check doctor \
+  spa spa_flags spa_guards spa_nested; do
+  bash "examples/tsx-site/test/$t.sh" || { echo "FAIL $t"; failed=1; }
+done
+[ "$failed" -eq 0 ]
+```
+
+The rest is normally left to CI, mainly the Chrome smokes, the nginx release
+rehearsal, and two rendering tests repeated on highlight-off and single-threaded
+binaries. `.github/workflows/ci.yml` is the complete list.
 
 Notes on the ones with sharp edges:
 
@@ -151,12 +187,21 @@ Notes on the ones with sharp edges:
   rewrites hand-column-aligned literals to one element per line; that is the
   canonical formatter's call — take it.
 - **The shell e2e are hermetic but not free.** `tests/dev/*` boot real servers
-  against a stub `zigbase` and need `bun` on `PATH`. A new `tests/<area>/*.sh` is
-  picked up by CI's glob automatically. `tests/branding.sh`,
+  against a stub `zigbase` and need `bun` on `PATH`. **Most scripts run
+  `zig-out/bin/zigapagos` and build it only when it is missing**, and neither
+  `zig build test` nor `check` updates it. Run `zig build` after every Zig change,
+  including when you revert a fix to see its test fail; otherwise you test the old
+  binary. Three `tests/migrate/rails*.sh` scripts reuse `rails_manifest_validate` the
+  same way; `zig build rails-manifest-validate` rebuilds it. A new
+  `tests/<area>/*.sh` is picked up by CI's glob automatically. `tests/branding.sh`,
   `tests/branding.test.sh` and `tests/confidentiality.sh` deliberately sit at the
   `tests/` top level, outside that glob, because CI runs them early as cheap
   gates — which means those three are named in `ci.yml` and a fourth would have
-  to be too.
+  to be too. CI splits most of these scripts over two runners by measured time. If
+  CI warns that your script has no shard weight (it took 7 seconds or more), add its
+  CI seconds to `MEASURED_SECONDS` in `.github/scripts/e2e-rest-shards.py` and run
+  `bash tests/meta/e2e-rest-shards.sh`; that self-test pins the existing weights, so
+  update both when you refresh one.
 - **The branding gate has an inline opt-out.** `<!-- branding-ok: why -->`
   sanctions the upstream project's name on that line and
   `<!-- branding-ok:begin why -->` / `<!-- branding-ok:end -->` sanctions a
@@ -169,6 +214,16 @@ Notes on the ones with sharp edges:
   `cmd | tail` reports `tail`'s status, not `cmd`'s (and `${PIPESTATUS[0]}`
   expands empty under zsh); and zsh does not word-split unquoted `$VAR`, so
   `for f in $FILES` iterates once over the whole string.
+
+### Building the sites in this repository
+
+`zig build` builds the `zigapagos` binary, never a website. `bash site/build.sh`
+(the marketing site) and `bash examples/tsx-site/build.sh` (the TSX example) run
+that binary. Both use `ZIGAPAGOS_BIN` when it is set, otherwise
+`zig-out/bin/zigapagos`, which they compile only if it is missing: run `zig build`
+first after a Zig change. Both also export `ZIGAPAGOS_RUNTIME_DIR=<repo>/runtime`,
+where the sidecar, the bundlers and the runtime slicers come from; without it a
+`--spa` entry can be prerendered but not bundled.
 
 ## The code-quality bar
 
@@ -296,11 +351,11 @@ recorded? Then no fragment — git history is enough.
 
 ## Where things are
 
-`CLAUDE.md` at the repo root is the orientation document — pass ordering in
+`AGENTS.md` at the repo root is the orientation document — pass ordering in
 `src/root.zig`, the render seam, the Zig 0.17 module-root constraint that decides
-where files may live, and the repo conventions. It is written for an AI assistant
-but it is the most accurate map of the codebase available, so read it as a human
-too.
+where files may live, the repo conventions, and which document to read before which
+change. It is written for AI assistants (`CLAUDE.md` only imports it), but it is a
+useful map for a human too.
 
 ## Reporting bugs and vulnerabilities
 

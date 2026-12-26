@@ -16,7 +16,7 @@ from collections import Counter
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 'e8b84cad'
-ROOT_DOCS = {'README.md', 'CONTRIBUTING.md', 'CLAUDE.md', 'NO_SLOP.md'}
+ROOT_DOCS = {'AGENTS.md', 'README.md', 'CONTRIBUTING.md', 'CLAUDE.md', 'NO_SLOP.md'}
 
 
 def examples(text):
