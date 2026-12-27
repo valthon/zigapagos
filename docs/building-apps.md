@@ -97,6 +97,46 @@ typed clients, layered tests, and deployment. Pin both projects' versions and us
 the guide matching your ZigBase revision. A stock dev binary cannot supply a
 custom application's compiled hooks, routes, or jobs.
 
+### Access rules on update
+
+Since ZigBase 0.15.0, an `updateRule` must hold on the stored record and on the
+record as the request would leave it. Earlier releases checked only the second
+one: with the rule `@request.auth.id = owner`, a request that set `owner` to the
+caller's own id took over any record. Rules that relied on the old check now
+refuse the request. Write instead:
+
+- **Claim a record that has no owner**, if `owner` is a text field and every
+  unclaimed record stores it as `""`:
+  `@request.auth.id = owner || (owner = "" && @request.data.owner = @request.auth.id)`.
+- **Claim one whose `owner` is a relation, or a text field that was never set:**
+  the stored value is null, which matches no comparison in a rule, so the rule
+  above answers 404 to every claim. Add a select field `claim`, store `"open"`
+  in it on every unclaimed record and only there, and let the claim send `owner`
+  together with `claim: "taken"`:
+  `@request.auth.id = owner || (claim = "open" && @request.data.claim = "taken" && @request.data.owner = @request.auth.id)`.
+- **Send a record back to an earlier state:** name every state the caller may
+  leave and enter, as in
+  `@request.auth.id = owner && status in ("draft", "review")`. A record whose
+  `status` was never set does not match.
+- **Hand a record over, or join one the caller cannot edit yet:** use a custom
+  route.
+
+Before a record is claimed, both claim rules accept only the request that claims
+it. That request may change other fields too; use a custom route if it must not.
+
+A rule such as `status = "draft"` neither lets a caller publish a draft nor
+reopen a published record. The [ZigBase recipe](https://github.com/valthon/zigbase/blob/main/docs/recipes.md#let-callers-claim-join-hand-over-or-reopen-a-record)
+has the custom route and the cases a rule cannot express.
+
+An update that the rule expression refuses answers **404**, the same as an
+unknown id, and it does so before field errors are reported. In the frontend,
+show "not found, or you may not edit it" for a 404 on save. A locked rule (`null`,
+the default, or `""`) answers **403** for a record that exists.
+
+The pinned release covers `zigapagos dev` and `e2e` only. Upgrade a deployed
+ZigBase, and the ZigBase dependency of a custom backend, separately. After that,
+look for records whose owner, account or state is not what you expect.
+
 [Cross-tier codegen](cross-tier-codegen.md) describes Zigapagos's integration
 mechanisms. Enable the backend's appropriate generation mode and verify against
 its authoritative schema; committed types alone do not establish contract parity.

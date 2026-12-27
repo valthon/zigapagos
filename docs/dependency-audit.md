@@ -6,6 +6,7 @@ The prebuilt ZigBase pin moved from v0.14.0 to v0.15.0 in the CLI, the installer
 and the derived npm range. Every earlier release checks an update rule only on the
 updated record, so a request can take over records it has no access to. The
 `serve` flags, `schema apply` and the release asset names used here are unchanged.
+See [access rules on update](building-apps.md#access-rules-on-update).
 
 ## December refresh — 2026-12-17
 

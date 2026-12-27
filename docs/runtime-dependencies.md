@@ -135,6 +135,21 @@ falling back to `$HOME/.cache/zigapagos/zigbase/v0.15.0/zigbase` when
 on Windows. Dropping a binary there yourself works; nothing else looks at the
 directory.
 
+The first two places are used as they are: zigapagos does not compare their
+version with the pin. If `zigbase --version` on your `PATH` is older than the
+pinned release, upgrade it. Releases before the pinned one let a request take
+over records it has no access to; see
+[access rules on update](building-apps.md#access-rules-on-update).
+
+This includes a copy in your own project. The "zigbase binary not found" message
+of zigapagos 0.6.0 suggested adding `@zigbase/server` there. Upgrading zigapagos
+leaves that copy at 0.14.0, and `npm run` and `npx` use it before the one that
+zigapagos brings. Update it with:
+
+```sh
+npm i -D @zigbase/server@0.15.0
+```
+
 Both commands keep their managed server child in the foreground so teardown
 also stops the server, including in an agent environment.
 
