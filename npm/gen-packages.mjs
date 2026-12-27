@@ -101,16 +101,14 @@ export function runtimeDepsFromPackageJson(repoRoot) {
 /**
  * The zigbase range, from `pinned_version` in `src/cli/zigbase.zig`.
  *
- * WHICH PACKAGE, AND WHY IT IS THE SCOPED ONE. zigbase is on npm twice: the bare
- * `zigbase` alias, published once and therefore only ever `0.12.0`, and
- * `@zigbase/server`, which carries the full history back to `0.4.0`. Only the
- * scoped package can follow a pin at all. The alias already differs from the
- * current pin, so using it leaves the npm path installing 0.12.0 while the
- * download fallback fetches the verified release — one zigapagos running two
- * different zigbases depending on how it was installed. Worse, this lands in
+ * WHICH PACKAGE, AND WHY IT IS THE SCOPED ONE. zigbase is on npm twice:
+ * `@zigbase/server`, the canonical package, and the bare `zigbase` alias, a
+ * separate package that only depends on it and starts at `0.12.0`. The alias
+ * follows a pin only if every zigbase release publishes it too. This lands in
  * `optionalDependencies` (see genPackages), where npm SKIPS a range it cannot
- * resolve without failing the install, so the alias's failure mode is silence
- * either way. check-toolchain.mjs rejects the alias by name for that reason.
+ * resolve without failing the install, so a release that missed the alias would
+ * leave the npm path without a zigbase, in silence. check-toolchain.mjs rejects
+ * the alias by name for that reason.
  *
  * Exact, not a caret range, for the same reason the platform packages are exact:
  * the pin names the one build this harness was verified against, and `^0.13.0`
