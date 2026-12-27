@@ -31,11 +31,13 @@ const fatal = @import("../fatal.zig");
 /// verified against this harness. (The `.spa`-marker contract needs >= 0.10.0;
 /// the `serve` CLI flags used by e2e are identical from v0.10.0 through main.)
 ///
-/// v0.14.0 is the first release built with Zig 0.17.1. Its Breaking section
-/// retains the standalone `serve` flags used here (`--http-host`, `--http-port`,
+/// v0.15.0 is the first release in which an update rule must hold on the stored
+/// record as well as on the updated one. Every earlier release lets a request
+/// take over a record it has no access to, so do not move this pin back. The
+/// standalone `serve` flags used here (`--http-host`, `--http-port`,
 /// `--data-dir`, `--serve-static`, `--insecure-cookies`) and the declarative
-/// `schema apply` surface used by generated migration parity tests.
-pub const pinned_version = "v0.14.0";
+/// `schema apply` surface used by generated migration parity tests are unchanged.
+pub const pinned_version = "v0.15.0";
 
 /// The GitHub repo the pinned release is published under.
 pub const release_repo = "valthon/zigbase";
@@ -374,7 +376,7 @@ test "e2e zigbase: cachedPath honors XDG_CACHE_HOME, then HOME/.cache" {
 }
 
 test "e2e zigbase: release asset name + URL match the channel's naming" {
-    // Release assets verified 2026-11-20 for v0.14.0 (valthon/zigbase):
+    // Release assets verified 2026-12-27 for v0.15.0 (valthon/zigbase):
     // zigbase-<ver>-<target>.tar.gz plus SHA256SUMS, under
     // github.com/valthon/zigbase/releases/download/<tag>/.
     const gpa = std.testing.allocator;
