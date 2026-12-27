@@ -202,8 +202,10 @@ generation.
 
 ## Status
 
-**0.6.0** uses Zig 0.17.1 for source builds and ZigBase 0.14.0 for dev/e2e.
-Existing sites must upgrade their Ziggy config and frontmatter: run
+**0.7.0** uses Zig 0.17.1 for source builds and ZigBase 0.15.0 for dev/e2e.
+ZigBase 0.15.0 fixes a hole in access rules on update: upgrade a deployed ZigBase
+as well, and check your [update rules](docs/building-apps.md#access-rules-on-update).
+Sites from before 0.6.0 must also upgrade their Ziggy config and frontmatter: run
 `python3 scripts/upgrade-ziggy.py <site>` from this checkout, then
 `zigapagos install-schemas` in the site. Finish the
 [manual migration steps](docs/migration/ziggy-0.3.md) and review the
