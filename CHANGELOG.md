@@ -21,7 +21,7 @@ Two things to know before reading it:
   scheme as ZigBase, independently of release tags:
 
   ```text
-  zigapagos 0.6.0
+  zigapagos 0.7.0
   commit:      e1d7033abcde
   build:       fast
   target:      x86_64-linux-musl
@@ -46,6 +46,68 @@ into a new version section at release time. That is the whole point: two pull
 requests each adding their own fragment merge cleanly, whereas two pull requests
 each appending a bullet to this block collide on the same lines. To see what is
 queued for the next release, read `changelog.d/`.
+
+## [0.7.0] - 2026-12-27
+
+**Upgrade from 0.6.0**
+
+- `dev` and `e2e` now obtain ZigBase v0.15.0, which fixes a hole in access rules
+  on update. No Zigapagos config, content or template change is needed.
+- Check every `updateRule` in your ZigBase schema that lets a caller claim, hand
+  over or reopen a record; see
+  [access rules on update](docs/building-apps.md#access-rules-on-update).
+- Upgrade the ZigBase you deploy too. This release does not touch it.
+- If you added `@zigbase/server` to your own project, run
+  `npm i -D @zigbase/server@0.15.0`. The old copy is used first otherwise.
+
+### Changed
+
+- Update Preact to 11.3.0, preact-render-to-string to 6.8.4, Bun types to 1.4.5, and Node types to 26.6.12, with compatible transitive updates (including ws 8.23.3). Refresh all four consumer lockfiles.
+- Pin Bun 1.4.5 across development, CI, the installer, and the npm toolchain expectation.
+- Update the styling example to Tailwind and its CLI 4.3.5.
+- The prebuilt ZigBase pin is v0.15.0 (was v0.14.0) for `dev`, `e2e`, the installer and the npm package.
+- **Breaking (ZigBase 0.15.0):** an `updateRule` must now hold on the stored record as well as on the updated one. Rules that let a caller claim a record, hand it over or reopen it by looking only at the new values now refuse the request with 404. [Access rules on update](docs/building-apps.md#access-rules-on-update) has the replacements; which rule lets a caller claim a record depends on how a missing owner is stored.
+
+### Security
+
+- ZigBase before 0.15.0 lets a request take over records it has no access to, because an update rule was checked only on the updated record ([release notes](https://github.com/valthon/zigbase/releases/tag/v0.15.0)). Upgrading Zigapagos replaces only the ZigBase that `dev` and `e2e` obtain for themselves: also upgrade a deployed ZigBase, a custom backend's ZigBase dependency, and any older `zigbase` on `PATH`, which is used in preference to the pinned release. If you added `@zigbase/server` to your own project, as the "zigbase binary not found" message of 0.6.0 suggested, that copy stays at 0.14.0 and `npm run` and `npx` use it first: run `npm i -D @zigbase/server@0.15.0`.
+
+### Known limitations
+
+- Route recovery is static AST analysis and does not boot Rails. Dynamic route
+  generation, engine mounts, external route files, arbitrary helpers, dynamic
+  layouts, Haml/Slim, and runtime-generated assets are reported for manual
+  handling rather than guessed. Only the configured default i18n locale is
+  resolved.
+- Stimulus conversion is structural rather than Ruby-to-JavaScript method transpilation. Unsupported action descriptors, raw-text action elements, React `require()` or dynamic imports, and Vue roots require manual work. A Turbo Frame with a `src` still needs that same-origin endpoint proxied until the migrated site serves equivalent fragment HTML; realtime islands dispatch record facts rather than rendering Rails partials as DOM.
+- A generated Rails target uses `https://example.com` as its `host_url` until the operator supplies the deployment host.
+- Parity runners verify observable presentation and API behavior; they do not
+  move authorization into browser code. ZigBase collection and consumer rules
+  remain the enforcement boundary.
+- A view transition captures the immediate route flip rather than the settled page. Guard and lazy-route resolution can therefore finish after the transition. SPA navigation now honors `prefers-reduced-motion`; cross-document transitions remain controlled by the site's CSS.
+- **No native Windows runner or release archives.** The tree cross-compiles for x86_64-windows on Zig 0.17.1, but the POSIX dev daemon/control plane remains unavailable there. Use WSL2 for the shipped workflow.
+- **FreeBSD and NetBSD are unsupported targets.** Neither has release archives or a native watcher selection in this fork; FreeBSD 15 inotify does not close those gaps.
+- **The emitted host config is only a file until you deploy it.** Serving the
+  generated CSP and caching policy, and updating them after a rebuild, remains
+  the host's responsibility. `style-src-attr` still permits `'unsafe-inline'`
+  for framework-authored inline style attributes.
+- **A per-locale `host_url_override` cannot be exercised locally.** `dev`
+  serves one built tree on one origin, so a multi-host locale set must be
+  verified after deployment.
+- **Prebuilt binaries cover four Unix targets**: `x86_64-linux-musl`,
+  `aarch64-linux-musl`, `x86_64-macos`, and `aarch64-macos`. Other hosts need a
+  source build where supported.
+- **AVIF needs an encoder you already have.** Zigapagos never vendors or
+  downloads an AV1 encoder; without `image_optimize.avif_encoder`, image
+  optimization emits WebP and the original only.
+- Pre-1.0: APIs may change between minor versions.
+- Root configuration changes require restarting `dev`; failed builds do not promise a preserved output snapshot.
+- The aarch64 self-hosted Zig 0.17.1 backend needs more than 32 GB for the Debug props-test binary; aarch64 Debug test builds select LLVM as a workaround (#279).
+
+### Internal
+
+- Update the Zeit (0.10.0, da336369) and Flow Syntax (cca484e5) Zig packages and move the published-release smoke workflow to actions/checkout v7. TypeScript stays at 6.0.3 because 7.x still ships no compiler API.
+- Keep release-note validation linear on macOS system Bash, exercise version and changelog checks on all four release runners before tagging, and bound check and build times.
 
 ## [0.6.0] - 2026-11-22
 
@@ -1746,7 +1808,8 @@ what is new from what the port changed and removed.
 - Pre-1.0: APIs may change between minor versions. **Only the most recent
   release is supported** — there are no backports.
 
-[Unreleased]: https://github.com/valthon/zigapagos/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/valthon/zigapagos/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/valthon/zigapagos/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/valthon/zigapagos/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/valthon/zigapagos/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/valthon/zigapagos/compare/v0.3.0...v0.4.0
