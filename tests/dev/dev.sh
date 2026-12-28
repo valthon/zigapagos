@@ -324,8 +324,13 @@ RELOAD_URL="$(grep -o 'live-reload: http://[0-9.]*:[0-9]*' "$WORK/dev1.log" | he
 curl -sN --max-time 25 "$RELOAD_URL/" > "$WORK/sse.log" 2>/dev/null &
 SSE_PID=$!
 poll 10 grep -q ': connected' "$WORK/sse.log" || { cat "$WORK/sse.log"; fail "SSE greeting never arrived on $RELOAD_URL"; }
+OK_BEFORE="$(grep -c 'dev: rebuild OK' "$WORK/dev1.log" || true)"
 printf '\nLIVE-RELOAD-TOUCH\n' >> "$SRC/content/index.smd"
 poll 30 grep -q '^data: reload' "$WORK/sse.log" || { cat "$WORK/sse.log"; cat "$WORK/dev1.log"; fail "no SSE reload event after a rebuild"; }
+# The reload event is sent before the rebuild's last log line: let the rebuild
+# finish before the release build and the teardown below run.
+poll 30 bash -c "[ \"\$(grep -c 'dev: rebuild OK' '$WORK/dev1.log')\" -gt $OK_BEFORE ]" \
+  || { cat "$WORK/dev1.log"; fail "the live-reload rebuild never finished"; }
 kill "$SSE_PID" 2>/dev/null || true
 echo "PASS: live-reload snippet injected + SSE reload event fired on rebuild"
 

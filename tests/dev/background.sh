@@ -282,11 +282,16 @@ GEN="$(generation)"
 FOLLOW_PID=$!
 poll 10 test -s "$WORK/follow.txt" || { kill "$FOLLOW_PID" 2>/dev/null || true; fail "'dev logs --follow' produced no initial dump"; }
 SIZE_BEFORE="$(wc -c < "$WORK/follow.txt")"
+# The initial dump already carries the earlier rebuilds' "rebuild OK" lines, and
+# the follower can deliver a rebuild's first line before its last: wait for the
+# count of OK lines to RISE.
+OK_BEFORE="$(grep -c 'dev: rebuild OK' "$WORK/follow.txt" || true)"
 printf '\nFOLLOW-MARKER\n' >> "$SITE_DIR/content/index.smd"
 wait_for_generation_past "$GEN"
 poll 15 bash -c "[ \"\$(wc -c < '$WORK/follow.txt')\" -gt $SIZE_BEFORE ]" \
   || { cat "$WORK/follow.txt"; fail "'dev logs --follow' never saw new output after a rebuild"; }
-grep -q 'dev: rebuild OK' "$WORK/follow.txt" || { cat "$WORK/follow.txt"; fail "'dev logs --follow' output missing the new rebuild line"; }
+poll 15 bash -c "[ \"\$(grep -c 'dev: rebuild OK' '$WORK/follow.txt')\" -gt $OK_BEFORE ]" \
+  || { cat "$WORK/follow.txt"; fail "'dev logs --follow' output missing the new rebuild line"; }
 kill "$FOLLOW_PID" 2>/dev/null || true
 wait "$FOLLOW_PID" 2>/dev/null || true
 echo "PASS: (e) dev logs + dev logs --follow"

@@ -220,8 +220,10 @@ grep -q 'PREFIX-DEV-MARKER-V2' "$STAGED/docs/v2/index.html" \
 STAGED_INODE_AFTER="$(ls -di "$STAGED" | awk '{print $1}')"
 [[ "$STAGED_INODE_AFTER" != "$STAGED_INODE_BEFORE" ]] \
   || fail "the rebuild modified the staged tree in place instead of swapping a complete replacement"
-test ! -e "$STAGED.next" || fail "successful refresh left the next staging tree behind"
-test ! -e "$STAGED.previous" || fail "successful refresh left the retired staging tree behind"
+# stageServedRoot removes the retired tree AFTER the swap, so the new page being
+# served does not yet mean the cleanup has finished: wait for it.
+poll 10 test ! -e "$STAGED.next" || fail "successful refresh left the next staging tree behind"
+poll 10 test ! -e "$STAGED.previous" || fail "successful refresh left the retired staging tree behind"
 echo "PASS: (e) a rebuild swaps in a complete staged served-root tree"
 
 # --- (f) teardown --------------------------------------------------------------

@@ -147,6 +147,14 @@ origin_from_log() { grep -o 'serving at http://[0-9.]*:[0-9]*' "$1" | head -1 | 
 serves() { curl -sf "$1/$2" | grep -q "$3"; }
 inc_count() { grep -c "incremental rebuild of" "$LOG" || true; }
 full_count() { grep -c "change detected, rebuilding\.\.\." "$LOG" || true; }
+# A rebuild logs "dev: rebuild OK" only at its very end (after the output tree,
+# the manifest and the staged mirror are written), and every earlier rebuild's
+# line stays in the log: take the count BEFORE an edit and wait for it to RISE.
+ok_count() { grep -c "dev: rebuild OK" "$LOG" || true; }
+wait_ok_after() { # count_before
+  poll 60 bash -c "[ \"\$(grep -c 'dev: rebuild OK' '$LOG')\" -gt $1 ]" \
+    || { cat "$LOG"; fail "the rebuild never finished (no new 'rebuild OK' line)"; }
+}
 
 LOG="$WORK/dev.log"
 MANIFEST="$DATA/islands-manifest.json"
@@ -184,8 +192,10 @@ snap > "$WORK/after.txt"
 CHANGED="$(join -t $'\t' "$WORK/before.txt" "$WORK/after.txt" | awk -F'\t' '$2 != $3 {print $1}')"
 [[ "$CHANGED" == "$OUT/island/index.html" ]] \
   || fail "island edit should re-emit ONLY island/index.html, got: ${CHANGED:-<nothing>}"
-grep -q "BUNDLE-V2" "$OUT/islands/Counter.island.js" \
-  || fail "the incremental rebuild did not reinstall the island bundle"
+# An incremental build writes the page first and installs the build assets
+# afterwards, so the served V2 page does not yet mean the bundle is in place.
+poll 30 grep -q "BUNDLE-V2" "$OUT/islands/Counter.island.js" \
+  || { cat "$LOG"; fail "the incremental rebuild did not reinstall the island bundle"; }
 # Hot-swap wiring: an island-ONLY change broadcasts an island hot-swap over
 # the SSE channel (srv.notifyIslands) instead of a full reload. The rebuilt
 # HTML is readable before the parent finishes injection and notification, so
@@ -195,12 +205,12 @@ poll 30 grep -q "hot-swapping 1 island module(s)" "$LOG" \
 echo "PASS: island edit re-SSR'd ONLY the mounting page (1 of $NPAGES), reinstalled the bundle, and hot-swapped"
 
 # --- (c) a non-island file under the watch dir -> FULL rebuild ----------------
-INC_BEFORE="$(inc_count)"; FULL_BEFORE="$(full_count)"
+INC_BEFORE="$(inc_count)"; FULL_BEFORE="$(full_count)"; OK_BEFORE="$(ok_count)"
 sleep 1.1
 printf 'export const helper = 1;\n' > "$SRC/components/helper.ts"
 poll 60 bash -c "grep -c 'change detected, rebuilding\.\.\.' '$LOG' | grep -qv '^$FULL_BEFORE\$'" \
   || { cat "$LOG"; fail "helper-file edit did not trigger a full rebuild"; }
-poll 60 grep -q "dev: rebuild OK" "$LOG" || true
+wait_ok_after "$OK_BEFORE"
 [[ "$(inc_count)" == "$INC_BEFORE" ]] \
   || { cat "$LOG"; fail "a helper-file edit must NOT be classified incremental"; }
 echo "PASS: a non-island watch-dir file fell back to a full rebuild"
@@ -208,7 +218,7 @@ echo "PASS: a non-island watch-dir file fell back to a full rebuild"
 # --- (d) missing manifest -> FULL rebuild fallback + regeneration -------------
 poll 30 test -f "$MANIFEST" || { cat "$LOG"; fail "full rebuild did not (re)write the manifest"; }
 rm -f "$MANIFEST"
-INC_BEFORE="$(inc_count)"; FULL_BEFORE="$(full_count)"
+INC_BEFORE="$(inc_count)"; FULL_BEFORE="$(full_count)"; OK_BEFORE="$(ok_count)"
 sleep 1.1
 sed -i.bak 's/ISLAND-SSR-V2/ISLAND-SSR-V3/' "$SRC/components/Counter.island.tsx" && rm -f "$SRC/components/Counter.island.tsx.bak"
 poll 60 bash -c "grep -c 'change detected, rebuilding\.\.\.' '$LOG' | grep -qv '^$FULL_BEFORE\$'" \
@@ -216,13 +226,16 @@ poll 60 bash -c "grep -c 'change detected, rebuilding\.\.\.' '$LOG' | grep -qv '
 poll 60 serves "$ORIGIN" "island/" "ISLAND-SSR-V3" || { cat "$LOG"; fail "V3 never reached the served output"; }
 [[ "$(inc_count)" == "$INC_BEFORE" ]] \
   || { cat "$LOG"; fail "a manifest-less island edit must NOT be classified incremental"; }
+wait_ok_after "$OK_BEFORE"
 poll 30 test -f "$MANIFEST" || { cat "$LOG"; fail "the fallback full rebuild did not re-create the manifest"; }
 echo "PASS: deleted manifest -> full-rebuild fallback, and the rebuild re-created it"
 
 # --- (e) content-page edit -> FULL rebuild (AUD-016) --------------------------
+OK_BEFORE="$(ok_count)"
 sleep 1.1
 printf '\nDEV-INC-61\n' >> "$SRC/content/other.smd"
 poll 60 serves "$ORIGIN" "other/" "DEV-INC-61" || { cat "$LOG"; fail "content edit never reached the served output"; }
+wait_ok_after "$OK_BEFORE"
 # AUD-016: a content edit must NOT be incremental — its frontmatter can be
 # embedded in listing/prev-next pages the classifier can't localize.
 if grep -q "incremental rebuild of content/other.smd" "$LOG"; then
@@ -236,15 +249,15 @@ echo "PASS: plain content edit classified as a full rebuild (AUD-016)"
 # fall back to a full rebuild instead of under-re-SSRing the referencing
 # island's pages.
 poll 30 test -f "$MANIFEST" || { cat "$LOG"; fail "manifest missing before the cross-reference scenario"; }
-FULL_BEFORE="$(full_count)"
+FULL_BEFORE="$(full_count)"; OK_BEFORE="$(ok_count)"
 sleep 1.1
 printf 'import Counter from "./Counter.island.tsx";\nexport const wrapped = Counter;\n' > "$SRC/components/Wrapper.island.tsx"
 # The new file is not a manifest key -> this change itself full-rebuilds.
 poll 60 bash -c "grep -c 'change detected, rebuilding\.\.\.' '$LOG' | grep -qv '^$FULL_BEFORE\$'" \
   || { cat "$LOG"; fail "adding Wrapper.island.tsx did not trigger a full rebuild"; }
-poll 60 grep -q "dev: rebuild OK" "$LOG" || true
+wait_ok_after "$OK_BEFORE"
 # Now edit the REFERENCED entry: it IS a manifest key, but Wrapper imports it.
-INC_BEFORE="$(inc_count)"; FULL_BEFORE="$(full_count)"
+INC_BEFORE="$(inc_count)"; FULL_BEFORE="$(full_count)"; OK_BEFORE="$(ok_count)"
 sleep 1.1
 sed -i.bak 's/ISLAND-SSR-V3/ISLAND-SSR-V4/' "$SRC/components/Counter.island.tsx" && rm -f "$SRC/components/Counter.island.tsx.bak"
 poll 60 serves "$ORIGIN" "island/" "ISLAND-SSR-V4" || { cat "$LOG"; fail "V4 never reached the served output"; }
@@ -252,6 +265,7 @@ grep -q "referenced by another watched source" "$LOG" \
   || { cat "$LOG"; fail "expected the cross-reference full-rebuild log line"; }
 [[ "$(inc_count)" == "$INC_BEFORE" ]] \
   || { cat "$LOG"; fail "an entry referenced by another watched source must NOT be classified incremental"; }
+wait_ok_after "$OK_BEFORE"
 echo "PASS: an island entry referenced by another watched source forces a full rebuild"
 
 # --- (g) teardown --------------------------------------------------------------
