@@ -108,6 +108,14 @@ launch_group() { # dir log cmd...
 }
 origin_from_log() { grep -o 'serving at http://[0-9.]*:[0-9]*' "$1" | head -1 | sed 's/serving at //'; }
 serves() { curl -sf "$1/$2" | grep -q "$3"; }
+# A rebuild logs "dev: rebuild OK" only at its very end, after every page is
+# re-emitted and the staged mirror refreshed; earlier rebuilds' lines stay in
+# the log, so take the count BEFORE an edit and wait for it to RISE.
+ok_count() { grep -c "dev: rebuild OK" "$LOG" || true; }
+wait_ok_after() { # count_before
+  poll 60 bash -c "[ \"\$(grep -c 'dev: rebuild OK' '$LOG')\" -gt $1 ]" \
+    || { cat "$LOG"; fail "the rebuild never finished (no new 'rebuild OK' line)"; }
+}
 
 LOG="$WORK/dev.log"
 DEV_PID="$(launch_group "$SRC" "$LOG" "$ZIGAPAGOS" dev --site="$OUT" --port=0 --data-dir="$DATA" -- "${REBUILD[@]}")"
@@ -122,9 +130,12 @@ NPAGES="$(wc -l < "$WORK/before.txt")"
 [[ "$NPAGES" -ge 5 ]] || fail "expected a multi-page site (got $NPAGES)"
 
 # --- (a) content-page edit -> FULL rebuild (AUD-016), served -----------------
+OK_BEFORE="$(ok_count)"
 sleep 1.1  # coarse mtime
 printf '\nDEV-INC-54\n' >> "$SRC/content/syntax.smd"
 poll 60 serves "$ORIGIN" "syntax/" "DEV-INC-54" || { cat "$LOG"; fail "edit never reached the served output"; }
+# syntax/ can be served while the full rebuild is still writing other pages.
+wait_ok_after "$OK_BEFORE"
 # AUD-016: a content edit must NOT be classified incremental — its frontmatter
 # can be embedded in listing/prev-next pages the classifier can't localize.
 if grep -q "incremental rebuild of content/syntax.smd" "$LOG"; then
@@ -145,20 +156,23 @@ echo "PASS: the full dev rebuild re-emitted the tree ($NCHANGED of $NPAGES pages
 # section output served by the real watch loop.
 serves "$ORIGIN" "" 'id="old-tag">1' || fail "initial tag bucket missing"
 serves "$ORIGIN" "" 'id="old-author">1' || fail "initial author bucket missing"
+OK_BEFORE="$(ok_count)"
 sleep 1.1
 sed -i 's/old-tag/new-tag/; s/old-author/new-author/' "$SRC/content/indexed.smd"
 poll 60 serves "$ORIGIN" "" 'id="new-tag">1' || { cat "$LOG"; fail "changed tag never reached section listing"; }
+wait_ok_after "$OK_BEFORE"
 serves "$ORIGIN" "" 'id="old-tag">0' || fail "stale old tag in dev listing"
 serves "$ORIGIN" "" 'id="old-author">0' || fail "stale old author in dev listing"
 serves "$ORIGIN" "" 'id="new-author">1' || fail "new author missing in dev listing"
 echo "PASS: dev metadata edit refreshes old and new author/tag buckets"
 
 # --- (c) shared-input (layout) edit -> FULL rebuild --------------------------
-LINES_BEFORE="$(grep -c "change detected" "$LOG" || true)"
+LINES_BEFORE="$(grep -c "change detected" "$LOG" || true)"; OK_BEFORE="$(ok_count)"
 sleep 1.1
 printf '\n<!-- dev-inc-54-layout -->\n' >> "$SRC/layouts/index.shtml"
 poll 60 bash -c "grep -c 'change detected' '$LOG' | grep -qv '^$LINES_BEFORE\$'" \
   || { cat "$LOG"; fail "layout edit did not trigger a rebuild"; }
+wait_ok_after "$OK_BEFORE"
 # A layout edit must NOT be classified incremental (it can affect many pages).
 if grep -q "incremental rebuild of layouts/" "$LOG"; then
   cat "$LOG"; fail "a layout edit must fall back to a FULL rebuild, not incremental"
