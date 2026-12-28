@@ -86,11 +86,11 @@ restating them.
 The zigbase one is the reason this gate exists. npm installs the declared range and a
 `PATH` miss downloads the pin, so a divergence would leave `zigapagos dev` running a
 different zigbase depending on how the user installed zigapagos. Note it must be the
-**scoped** `@zigbase/server`: the bare `zigbase` alias was published exactly once, so
-`0.12.0` is the only version it will ever have and it cannot follow the current pin.
-The gate rejects the alias on presence rather than on the version it resolves to; since
-these are *optional* dependencies, npm can skip an unresolvable range without failing
-the install, so using the alias would split the two install paths silently.
+**scoped** `@zigbase/server`: the bare `zigbase` alias is a separate package that only
+wraps it, has no release before `0.12.0`, and follows a pin only if every ZigBase release
+publishes it too. The gate rejects the alias on presence rather than on the version it
+resolves to; since these are *optional* dependencies, npm can skip an unresolvable range
+without failing the install, so using the alias could split the two install paths silently.
 
 `npm/check-toolchain.mjs` generates the manifest through the tree's own generator and
 checks it against parsers of its own — deliberately not the generator's, since a

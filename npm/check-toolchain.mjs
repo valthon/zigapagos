@@ -197,8 +197,8 @@ export async function check(root) {
         `--download-zigbase would fetch another`,
     );
   }
-  // The bare `zigbase` alias exists on npm but was published exactly once, so
-  // 0.12.0 is the only version it will ever have and it cannot follow a pin.
+  // The bare `zigbase` alias is a separate npm package that only wraps the
+  // scoped one, so it follows a pin only if every release publishes it too.
   // Rejected on PRESENCE, not on the version it resolves to, so the check stays
   // correct across every future pin — and because this lives in
   // optionalDependencies, npm skips an unresolvable range silently rather than
@@ -206,8 +206,8 @@ export async function check(root) {
   // with nothing to read; name that specifically.
   if (cli.optionalDependencies?.zigbase !== undefined) {
     problems.push(
-      `@zigapagos/cli depends on the bare 'zigbase' alias, which is published only at ` +
-        `0.12.0 and so cannot track pinned_version — depend on '${zbName}' instead`,
+      `@zigapagos/cli depends on the bare 'zigbase' alias, a separate package that only ` +
+        `wraps '${zbName}' and can miss a pinned_version — depend on '${zbName}' instead`,
     );
   }
 

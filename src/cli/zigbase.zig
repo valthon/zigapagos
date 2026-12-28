@@ -31,11 +31,13 @@ const fatal = @import("../fatal.zig");
 /// verified against this harness. (The `.spa`-marker contract needs >= 0.10.0;
 /// the `serve` CLI flags used by e2e are identical from v0.10.0 through main.)
 ///
-/// v0.14.0 is the first release built with Zig 0.17.1. Its Breaking section
-/// retains the standalone `serve` flags used here (`--http-host`, `--http-port`,
+/// v0.15.0 is the first release in which an update rule must hold on the stored
+/// record as well as on the updated one. Every earlier release lets a request
+/// take over a record it has no access to, so do not move this pin back. The
+/// standalone `serve` flags used here (`--http-host`, `--http-port`,
 /// `--data-dir`, `--serve-static`, `--insecure-cookies`) and the declarative
-/// `schema apply` surface used by generated migration parity tests.
-pub const pinned_version = "v0.14.0";
+/// `schema apply` surface used by generated migration parity tests are unchanged.
+pub const pinned_version = "v0.15.0";
 
 /// The GitHub repo the pinned release is published under.
 pub const release_repo = "valthon/zigbase";
@@ -266,13 +268,10 @@ pub fn missingMessage(
         \\     `npm i -D @zigbase/server@{s}`, with no flag: npm puts
         \\     node_modules/.bin on PATH for `npm run` scripts and for `npx`, and
         \\     this search reads PATH. (A bare shell does not, so use one of
-        \\     those.) The SCOPED package at that exact version, not the bare
-        \\     `zigbase` alias -- the alias was published exactly once, so 0.12.0
-        \\     is the only version it will ever have. It matches the pin above
-        \\     only for as long as the pin stays there; the next bump leaves you
-        \\     with a zigbase that is not the one option 3 downloads. Only the
-        \\     scoped package carries the whole release history, so only it can
-        \\     follow this pin. (Installing zigapagos itself from npm already brings
+        \\     those.) Use the SCOPED package at that exact version, not the bare
+        \\     `zigbase` alias, which only wraps it and has no release before
+        \\     0.12.0. Another version is not the zigbase that option 3
+        \\     downloads. (Installing zigapagos itself from npm already brings
         \\     this along, so you are here only if you got zigapagos some other
         \\     way.) Or
         \\  2. point at a binary explicitly: --zigbase=/path/to/zigbase
@@ -329,14 +328,11 @@ test "e2e zigbase: empty environment yields null (and a message that still guide
     // actually is when they need it, and an npm project is now a first-class way
     // to get zigapagos (see npm/).
     //
-    // The SCOPED package, at the pinned version. The bare `zigbase` alias was
-    // published exactly once, so 0.12.0 is the only version it will ever have:
-    // it happens to equal today's pin and stops matching at the next bump, at
-    // which point advising it here would hand the user a different zigbase than
-    // option 3 of this very message downloads -- the install-path split that
-    // npm/check-toolchain.mjs exists to prevent, reintroduced through the
-    // guidance instead of the manifest. That the two agree right now is exactly
-    // why the wording has to name the alias rather than the version.
+    // The SCOPED package, at the pinned version: that is the one the npm
+    // manifest declares and npm/check-toolchain.mjs holds to the pin. The bare
+    // `zigbase` alias is a separate package that wraps it. A release that skips
+    // the alias would make this advice uninstallable, and a floating version
+    // would hand the user a different zigbase than option 3 downloads.
     try std.testing.expect(
         std.mem.find(u8, msg, "npm i -D @zigbase/server@" ++ pinned_version[1..]) != null,
     );
@@ -374,7 +370,7 @@ test "e2e zigbase: cachedPath honors XDG_CACHE_HOME, then HOME/.cache" {
 }
 
 test "e2e zigbase: release asset name + URL match the channel's naming" {
-    // Release assets verified 2026-11-20 for v0.14.0 (valthon/zigbase):
+    // Release assets verified 2026-12-27 for v0.15.0 (valthon/zigbase):
     // zigbase-<ver>-<target>.tar.gz plus SHA256SUMS, under
     // github.com/valthon/zigbase/releases/download/<tag>/.
     const gpa = std.testing.allocator;

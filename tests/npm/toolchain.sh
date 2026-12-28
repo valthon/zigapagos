@@ -154,9 +154,9 @@ contains "  ...names the file that owns the number" "src/cli/zigbase.zig pins"
 contains "  ...and says to fix the source, not the manifest" "Fix the source of truth"
 
 # --- 3. Depending on the bare `zigbase` alias -------------------------------
-# The alias was published exactly once, so 0.12.0 is the only version it will
-# ever have and it cannot follow a pin. The gate rejects it on presence rather
-# than on the version it resolves to, so moving the pin cannot silence the test.
+# The alias is a separate package that only wraps the scoped one, so it follows
+# a pin only if every release publishes it too. The gate rejects it on presence
+# rather than on the version it resolves to, so no pin can silence the test.
 # Called out by name because it is the obvious dependency to reach for, and the
 # one that splits behaviour by install path.
 root="$(fixture bare-alias)"
@@ -164,7 +164,7 @@ sub "$root" npm/gen-packages.mjs \
   'return { "@zigbase/server": m[1] };' \
   'return { zigbase: m[1] };'
 expect fail "depending on the bare zigbase alias" "$root"
-contains "  ...says why the alias cannot track the pin" "published only at"
+contains "  ...says why the alias can miss the pin" "a separate package that only"
 
 # --- 4. The runtime growing a dependency the CLI would not ship -------------
 # @zigapagos/cli ships runtime/src, so runtime/'s imports are the CLI's imports.

@@ -1956,6 +1956,20 @@ the document is the authority on both:
 | a collection | `DELETE` | `zb.collection(c).delete(values.id)` |
 | none (a consumer route, or `custom:`) | any | `zb.send("<VERB>", "<path>", { body: values })` |
 
+**Write the update rule for the stored record too.** The generated call carries
+no authorization of its own, so a Rails check such as
+`current_user.posts.find(params[:id])` has to become the collection's
+`updateRule`. Since ZigBase 0.15.0 that rule must hold on the stored record and
+on the updated one: `@request.auth.id = owner` stops a caller from taking over
+somebody else's record, and it also stops the owner from handing it over. An
+action that moves a record to another state needs a rule that names both states.
+One that claims an unowned record cannot test `owner = ""` if the `belongs_to`
+became a relation: an unset relation is null and matches no comparison.
+[Access rules on update](https://github.com/valthon/zigapagos/blob/main/docs/building-apps.md#access-rules-on-update)
+has the rules that work and the cases that need a custom route, bound with
+`custom:/<path>`. An update that the rule expression refuses answers 404; while
+the rule is still locked (`null`, the default), it answers 403.
+
 An `update` or `delete` with no record id renders
 `TODO: this form acts on one record; pass its id` and nothing else — one
 message for both shapes, since both address a single record and a static page

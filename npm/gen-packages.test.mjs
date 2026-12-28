@@ -605,9 +605,8 @@ test("typescriptDepFromPackageJson carries runtime/'s devDependency range verbat
 
 test("zigbaseDepFromZig tracks pinned_version, on the scoped package", () => {
   const dep = zigbaseDepFromZig(REPO_ROOT);
-  // The scoped package, never the bare `zigbase` alias: the alias was published
-  // once, so 0.12.0 is the only version it will ever have and it cannot follow
-  // a pin — including the current value, which has already moved past 0.12.0.
+  // The scoped package, never the bare `zigbase` alias: the alias is a separate
+  // package that follows a pin only if every zigbase release publishes it too.
   assert.deepEqual(Object.keys(dep), ["@zigbase/server"]);
   // Exact, and with the Zig side's leading `v` stripped — `v0.13.0` is not a
   // semver range and npm would reject it.

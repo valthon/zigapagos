@@ -1007,6 +1007,9 @@ Notes and guarantees:
   expiry minutes later (past the cooldown) still triggers a fresh re-run and redirect.
 - A 401 outside any guarded scope is a no-op (there is no guard to re-run — public routes
   handle their own errors).
+- A ZigBase **update or delete that a rule expression refuses answers 404**, also when the
+  request carries no session, so it does not trigger the policy. Handle a 404 on save in the
+  view. Under a locked rule (`null` or `""`) the answer is 403, which does trigger it.
 - Guard data (`useGuardData`) refreshes with the re-run, and a `{ redirect }` navigation
   evicts the scope's authorization as usual (fail-closed on re-entry).
 
@@ -1955,7 +1958,7 @@ implicitly**:
 3. the pinned release in the zigapagos cache:
    `~/.cache/zigapagos/zigbase/<pinned_version>/zigbase` (respects `XDG_CACHE_HOME`;
    `%LOCALAPPDATA%` on Windows). The pin is the `pinned_version` constant in
-   `src/cli/zigbase.zig` (currently `v0.14.0`, built on Zig 0.17.1, with the
+   `src/cli/zigbase.zig` (currently `v0.15.0`, built on Zig 0.17.1, with the
    `schema apply` surface used by migration parity; the
    `.spa`-marker contract itself needs ≥ 0.10.0).
 
